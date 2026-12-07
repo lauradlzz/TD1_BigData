@@ -1,9 +1,9 @@
 {
   "description": "Schéma INVENTÉ pour s'entraîner au challenge (plateforme de films). Stats et fréquences fictives.",
-  "stats": "exemple_challenge/stats.json",
-  "cost_params": "cost_params.json",
+  "stats": "partie5_challenge/exemple_challenge/stats.json",
+  "cost_params": "data/cost_params.json",
   "server": "L8as",
-  "schemas": ["exemple_challenge/dba.json", "exemple_challenge/dbb.json", "exemple_challenge/dbc.json"],
+  "schemas": ["partie5_challenge/exemple_challenge/dba.json", "partie5_challenge/exemple_challenge/dbb.json", "partie5_challenge/exemple_challenge/dbc.json"],
   "queries": [
     {
       "name": "QA",

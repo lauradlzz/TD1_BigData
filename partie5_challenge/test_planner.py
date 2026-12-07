@@ -8,14 +8,14 @@ from bigdata_sim import (load_database, load_cost_params, filter_with_sharding, 
 from bigdata_sim.planner import entity_collection, translate
 from bigdata_sim.strategy import sharding_candidates, all_shardings, search
 
-params = load_cost_params("cost_params.json")
-with open("usecase/sujet.json", encoding="utf-8") as f:
+params = load_cost_params("data/cost_params.json")
+with open("partie5_challenge/usecase/sujet.json", encoding="utf-8") as f:
     QUERIES = {q["name"]: q for q in json.load(f)["queries"]}
 APPLE = {"brand": 0.0005}
 
 
 def db(i):
-    return load_database(f"schema/db{i}.json", "stats.json")
+    return load_database(f"data/schema/db{i}.json", "data/stats.json")
 
 
 class TestEntityCollection(unittest.TestCase):
@@ -122,7 +122,7 @@ class TestStrategy(unittest.TestCase):
 class TestOtherSchema(unittest.TestCase):
     """Le package doit marcher sur un schéma inconnu (le jour du challenge) sans changer le code."""
     def test_films_example(self):
-        with open("exemple_challenge/usecase.json", encoding="utf-8") as f:
+        with open("partie5_challenge/exemple_challenge/usecase.json", encoding="utf-8") as f:
             usecase = json.load(f)
         dbs = [load_database(s, usecase["stats"]) for s in usecase["schemas"]]
         self.assertEqual(entity_collection(dbs[1], "View"), "Film")   # DBB : Film{[View]}

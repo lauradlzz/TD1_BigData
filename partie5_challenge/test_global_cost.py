@@ -5,8 +5,8 @@ from bigdata_sim import load_database, load_cost_params
 from bigdata_sim.global_cost import (cluster_size, time_db, queries_co2, queries_price,
                                      infrastructure_co2, global_cost)
 
-params = load_cost_params("cost_params.json")
-db1 = load_database("schema/db1.json", "stats.json")
+params = load_cost_params("data/cost_params.json")
+db1 = load_database("data/schema/db1.json", "data/stats.json")
 VOL_DB1 = 1432.2776264   # GB (TD1)
 
 # Deux requêtes fictives pour vérifier les sommes pondérées

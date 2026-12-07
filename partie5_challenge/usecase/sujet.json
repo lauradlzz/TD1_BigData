@@ -1,9 +1,9 @@
 {
   "description": "Cas d'usage du sujet : Q1 à Q7 sur DB1 à DB5. Les fréquences (exécutions par mois) sont des HYPOTHÈSES, le sujet n'en donne pas.",
-  "stats": "stats.json",
-  "cost_params": "cost_params.json",
+  "stats": "data/stats.json",
+  "cost_params": "data/cost_params.json",
   "server": "L8as",
-  "schemas": ["schema/db1.json", "schema/db2.json", "schema/db3.json", "schema/db4.json", "schema/db5.json"],
+  "schemas": ["data/schema/db1.json", "data/schema/db2.json", "data/schema/db3.json", "data/schema/db4.json", "data/schema/db5.json"],
   "queries": [
     {
       "name": "Q1",

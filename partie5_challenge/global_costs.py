@@ -1,12 +1,13 @@
 """Exemple de coût global (slides 29, 106 à 110) : DB1, un choix de sharding, Q1 à Q7 avec des fréquences.
-ATTENTION : le sujet ne donne pas de fréquences, celles-ci sont INVENTÉES pour l'exemple."""
+ATTENTION : le sujet ne donne pas de fréquences, celles-ci sont INVENTÉES pour l'exemple.
+Lancer depuis la racine du projet : python -m partie5_challenge.global_costs"""
 from bigdata_sim import (load_database, load_cost_params,
                          filter_with_sharding, filter_without_sharding, nested_loop_with_sharding,
                          aggregate_without_sharding, limit)
 from bigdata_sim.global_cost import global_cost
 
-params = load_cost_params("cost_params.json")
-db = load_database("schema/db1.json", "stats.json")
+params = load_cost_params("data/cost_params.json")
+db = load_database("data/schema/db1.json", "data/stats.json")
 APPLE = {"brand": 50 / 100000}
 
 # Sharding choisi pour DB1 : Stock #IDP, Product #IDP, OrderLine #IDC

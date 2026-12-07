@@ -6,11 +6,11 @@ from bigdata_sim import (load_database, load_cost_params,
                          nested_loop_with_sharding)
 from bigdata_sim.operators import keys_size
 
-params = load_cost_params("cost_params.json")
+params = load_cost_params("data/cost_params.json")
 
 
 def db(i):
-    return load_database(f"schema/db{i}.json", "stats.json")
+    return load_database(f"data/schema/db{i}.json", "data/stats.json")
 
 
 class TestSizes(unittest.TestCase):

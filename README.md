@@ -1,42 +1,58 @@
-# TD1_BigData — Homework 2.7, 3.3, 4.2 et challenge (chapitre 5)
+# TD1_BigData — Big Data Structure (ESILV A5)
 
-Package Python (sans dépendance) qui prend un **JSON Schema** et des **statistiques** en entrée,
-construit un objet `Database`, calcule les tailles et la distribution par sharding (2.7),
-puis estime le coût des requêtes de filtre et de jointure (3.3) et d'agrégation (4.2).
+Package Python (sans dépendance) qui simule le coût d'un modèle de données NoSQL sur le cloud :
+il prend un **JSON Schema** et des **statistiques**, construit un objet `Database`, calcule les tailles
+et le sharding (partie 2), le coût des requêtes de filtre et de jointure (partie 3) et d'agrégation
+(partie 4), puis cherche la dénormalisation la moins polluante (partie 5, challenge).
 
-## Fichiers
-
-| Fichier | Rôle |
-|---|---|
-| `bigdata_sim/model.py` | Classes `Field` / `Collection` / `Database`, chargement, tailles, sharding |
-| `bigdata_sim/costs.py` | Fonctions de coût du cours : volumes réseau / RAM, temps, CO2, prix |
-| `bigdata_sim/operators.py` | Opérateurs : filtre et nested loop, avec / sans sharding |
-| `bigdata_sim/aggregates.py` | Opérateurs d'agrégation (GROUP BY), avec / sans sharding, et `limit` |
-| `schema/db1.json` … `db5.json` | JSON Schemas des 5 dénormalisations |
-| `stats.json` | Statistiques de la section 2.2 |
-| `exemples/product.json` | Exemples de documents Product (2.3.1) : prix avec devise et TVA, catégories, fournisseur |
-| `cost_params.json` | Constantes du modèle de coût (slides du cours) |
-| `main.py` | Affiche les réponses 2.5 et 2.6 pour DB1 à DB5 |
-| `queries.py` | Tableau du sujet pour Q1 à Q7 sur DB1 à DB5 (3.1, 3.2 et 4.1) : sharding, index, algo, temps, CO2, prix |
-| `global_costs.py` | Exemple de coût global d'une base (fréquences, cluster, prix mensuel) |
-| `bigdata_sim/planner.py` | Chapitre 5 : traduit une requête (JSON) en suite d'opérateurs |
-| `bigdata_sim/strategy.py` | Chapitre 5 : essaie toutes les clés de sharding et classe par CO2 |
-| `challenge.py`, `usecase/sujet.json` | Le challenge sur le sujet (Q1 à Q7, DB1 à DB5) |
-| `exemple_challenge/` | Schéma inventé (films) pour vérifier que tout marche sur un schéma inconnu |
-| `test_*.py` | Tests avec valeurs calculées à la main (`python -m unittest`) |
-| `demo.ipynb` | Démonstration pas à pas (calculs à la main vérifiés par `assert`, graphiques, tests) |
+## Organisation du projet
 
 ```
-python main.py
-python queries.py
-python -m unittest
+├── bigdata_sim/                 le package, branché de partie en partie
+│   ├── model.py                 partie 2 : schéma -> objet Database, tailles, sharding
+│   ├── costs.py, operators.py   partie 3 : fonctions de coût, filtre et nested loop
+│   ├── aggregates.py            partie 4 : agrégats (GROUP BY) et limit
+│   └── global_cost.py, planner.py, strategy.py   partie 5 : coût global, traducteur, recherche
+├── data/                        les entrées, communes à toutes les parties
+│   ├── schema/db1.json … db5.json   JSON Schemas des 5 dénormalisations (2.4)
+│   ├── stats.json                   statistiques (2.2)
+│   ├── cost_params.json             constantes du modèle de coût (slides du cours)
+│   └── exemples/product.json        exemples de documents Product (2.3.1)
+├── partie2_denormalisation/     2.5 tailles, 2.6 sharding : main.py + tests
+├── partie3_filtres_jointures/   3.1, 3.2 : Q1 à Q5 (queries.py) + tests
+├── partie4_agregats/            4.1 : Q6, Q7 (queries.py) + tests
+├── partie5_challenge/           chapitre 5 : challenge.py, global_costs.py, usecase/, exemple_challenge/ + tests
+├── docs/                        sujet.pdf, explication_code.pdf
+└── demo.ipynb                   démonstration pas à pas de toutes les parties
 ```
+
+Le package reste **un seul dossier** : chaque partie réutilise la précédente (`operators.py` utilise
+`model.py`, `aggregates.py` utilise `operators.py`, …). Les scripts, les tests et les données propres à
+chaque partie sont rangés dans le dossier de la partie.
+
+## Lancer le code
+
+Toujours **depuis la racine du projet** (avec `-m`, pour que Python trouve le package) :
+
+```
+python -m partie2_denormalisation.main            # 2.5 et 2.6
+python -m partie3_filtres_jointures.queries       # 3.1 et 3.2 : Q1 à Q5
+python -m partie4_agregats.queries                # 4.1 : Q6 et Q7
+python -m partie5_challenge.global_costs          # coût global d'un exemple
+python -m partie5_challenge.challenge partie5_challenge/usecase/sujet.json
+python -m partie5_challenge.challenge partie5_challenge/exemple_challenge/usecase.json
+python -m unittest                                # tous les tests (51)
+```
+
+---
+
+# Partie 2 — Dénormalisation, tailles et sharding (homework 2.7)
 
 Utilisation depuis un autre programme :
 
 ```python
 from bigdata_sim import load_database
-db = load_database("schema/db2.json", "stats.json")
+db = load_database("data/schema/db2.json", "data/stats.json")
 db.document_size("Product")           # octets
 db.collection_size("Product")         # octets
 db.database_size()                    # octets
@@ -49,7 +65,7 @@ db.sharding_stats("Product", "brand") # {used_servers, docs_per_server, distinct
 `object`, `array`. Comme JSON Schema ne distingue pas les tailles de chaînes, on utilise
 `"format": "date"` (20 B) et `"format": "longstring"` (200 B).
 
-**Statistiques** (`stats.json`) :
+**Statistiques** (`data/stats.json`) :
 - `nb_docs` : nombre d'instances par entité. `Stock` = 10^5 produits × 200 entrepôts = 2·10^7
   (une instance existe même si la quantité est 0).
 - `distinct_values` : nombre de valeurs distinctes par clé (pour le sharding).
@@ -100,7 +116,7 @@ Dans les documents imbriqués, l'identifiant redondant avec le parent est suppri
 
 ---
 
-# Homework 3.3 — Coût des requêtes
+# Partie 3 — Requêtes de filtre et de jointure (homework 3.3)
 
 ## Utilisation
 
@@ -108,8 +124,8 @@ Dans les documents imbriqués, l'identifiant redondant avec le parent est suppri
 from bigdata_sim import (load_database, load_cost_params, filter_with_sharding,
                          filter_without_sharding, nested_loop_with_sharding)
 
-db = load_database("schema/db1.json", "stats.json")
-params = load_cost_params("cost_params.json")
+db = load_database("data/schema/db1.json", "data/stats.json")
+params = load_cost_params("data/cost_params.json")
 
 # Q1 : filtre sur la clé de sharding (St #IDP)
 r = filter_with_sharding(db, "Stock", ["IDP", "IDW"], ["quantity", "location"], params)
@@ -124,7 +140,7 @@ r = nested_loop_with_sharding(db, outer, "Stock", "IDP", ["IDW", "quantity"], pa
 Chaque opérateur renvoie un dictionnaire : `S`, `nb_res`, `size_msg`, `size_res`, `nb_docs_read`,
 `vol_network`, `vol_ram_max`, `vol_ram_total`, `time` (s), `co2` (kg CO2-eq), `price` (€).
 
-## Paramètres (`cost_params.json`)
+## Paramètres (`data/cost_params.json`)
 
 | Clé | Valeur | Source |
 |---|---|---|
@@ -170,7 +186,7 @@ Coûts (slides 106 à 109) :
 
 ---
 
-# Homework 4.2 — Agrégats
+# Partie 4 — Requêtes d'agrégation (homework 4.2)
 
 ## Utilisation
 
@@ -221,10 +237,10 @@ Ces formules sont des fonctions séparées de `costs.py` (recommandation de la 4
 
 ---
 
-# Modèle de coût global (slides 29, 106 à 110)
+# Partie 5 — Modèle de coût global (slides 29, 106 à 110)
 
 `bigdata_sim/global_cost.py` donne le coût d'une **base entière** pour un cas d'usage (une liste de
-requêtes avec leur fréquence = nombre d'exécutions par mois). Exemple : `python global_costs.py`.
+requêtes avec leur fréquence = nombre d'exécutions par mois). Exemple : `python -m partie5_challenge.global_costs`.
 
 ```python
 from bigdata_sim.global_cost import global_cost
@@ -242,22 +258,22 @@ g["nb_servers"], g["time"], g["price"], g["co2_queries"], g["co2_storage"], g["c
 | `infrastructure_co2` | stockage `vol × 3 × 0,0031 kg/GB` + serveurs `#serveurs × 1 283 kg` (slide 108) |
 | `global_cost` | prix = `prix(serveur) × #serveurs + frais des requêtes` (slide 110) |
 
-Nouveaux paramètres dans `cost_params.json` : `co2_storage`, `co2_server`, `replication` et
+Nouveaux paramètres dans `data/cost_params.json` : `co2_storage`, `co2_server`, `replication` et
 `server_types` (machines Azure B1ms, B1s, L8as de la slide 107 : RAM, SSD, prix par mois).
 
 Hypothèses :
 - les fréquences de `global_costs.py` sont **inventées** (le sujet n'en donne pas) ;
 - le CO2 fixe (stockage, durée de vie des serveurs) est donné à part : il ne se mesure pas par mois ;
 - le dimensionnement donne 46 serveurs L8as pour DB1, alors que les coûts des requêtes utilisent les
-  1 000 serveurs de l'énoncé (`stats.json`) : les deux sont gardés tels que le sujet et le cours les donnent.
+  1 000 serveurs de l'énoncé (`data/stats.json`) : les deux sont gardés tels que le sujet et le cours les donnent.
 
 ---
 
-# Chapitre 5 — Le challenge
+# Partie 5 — Le challenge (chapitre 5)
 
 ```
-python challenge.py usecase/sujet.json                 # le sujet : Q1 à Q7 sur DB1 à DB5
-python challenge.py exemple_challenge/usecase.json     # schéma inventé (films)
+python -m partie5_challenge.challenge partie5_challenge/usecase/sujet.json                # le sujet
+python -m partie5_challenge.challenge partie5_challenge/exemple_challenge/usecase.json    # schéma inventé (films)
 ```
 
 Le jour du challenge, il suffit d'écrire les fichiers d'entrée (schémas, stats, cas d'usage) :
@@ -267,8 +283,8 @@ Le jour du challenge, il suffit d'écrire les fichiers d'entrée (schémas, stat
 
 ```json
 {
-  "stats": "stats.json", "cost_params": "cost_params.json", "server": "L8as",
-  "schemas": ["schema/db1.json", "schema/db2.json"],
+  "stats": "data/stats.json", "cost_params": "data/cost_params.json", "server": "L8as",
+  "schemas": ["data/schema/db1.json", "data/schema/db2.json"],
   "constraints": {"max_time": 10000, "max_price": 20000},
   "queries": [
     {"name": "Q4", "freq": 1000, "select": ["Product.name", "Stock.quantity"],
@@ -281,7 +297,7 @@ Le jour du challenge, il suffit d'écrire les fichiers d'entrée (schémas, stat
 ```
 
 Les requêtes sont écrites sur le modèle entité-relation (`Entité.clé`), comme en SQL, sans savoir comment
-la base est dénormalisée. Optionnels : `join`, `group_by` + `aggregate`, `selectivity` (`{clé: valeur}`),
+la base est dénormalisée. Les chemins sont relatifs à la racine du projet. Optionnels : `join`, `group_by` + `aggregate`, `selectivity` (`{clé: valeur}`),
 `nb_groups`, `limit`, et `constraints` (temps en s/mois, prix en €/mois).
 
 ## Traduction d'une requête en opérateurs (`planner.py`)

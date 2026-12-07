@@ -1,5 +1,6 @@
 """Chapitre 5 : le challenge. Cherche la dénormalisation et les clés de sharding les moins polluantes.
-Usage : python challenge.py usecase/sujet.json
+Lancer depuis la racine du projet :
+  python -m partie5_challenge.challenge partie5_challenge/usecase/sujet.json
 Le fichier de cas d'usage donne les schémas à comparer, les stats, les paramètres de coût,
 le type de serveur, les requêtes (avec leur fréquence) et d'éventuelles contraintes."""
 import json
@@ -14,7 +15,7 @@ def short(sharding):
 
 
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else "usecase/sujet.json"
+    path = sys.argv[1] if len(sys.argv) > 1 else "partie5_challenge/usecase/sujet.json"
     with open(path, encoding="utf-8") as f:
         usecase = json.load(f)
 

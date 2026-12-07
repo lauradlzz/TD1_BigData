@@ -9,7 +9,7 @@ PY_TYPES = {"integer": int, "number": (int, float), "string": str, "date": str, 
 
 
 def db(i):
-    return load_database(f"schema/db{i}.json", "stats.json")
+    return load_database(f"data/schema/db{i}.json", "data/stats.json")
 
 
 def check_document(doc, fields):
@@ -29,7 +29,7 @@ def check_document(doc, fields):
 class TestExample(unittest.TestCase):
     def test_product_example_matches_schema(self):
         # 2.3.1 : exemples de documents Product (prix avec devise et TVA, catégories, fournisseur)
-        with open("exemples/product.json", encoding="utf-8") as f:
+        with open("data/exemples/product.json", encoding="utf-8") as f:
             products = json.load(f)
         for p in products:
             check_document(p, db(1).collections["Product"].fields)

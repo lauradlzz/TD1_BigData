@@ -5,11 +5,11 @@ from bigdata_sim import (load_database, load_cost_params, aggregate_with_shardin
                          aggregate_without_sharding, limit, nested_loop_with_sharding)
 from bigdata_sim.costs import shuffle_volume, reduce_volume, vol_network_aggregate
 
-params = load_cost_params("cost_params.json")
+params = load_cost_params("data/cost_params.json")
 
 
 def db(i):
-    return load_database(f"schema/db{i}.json", "stats.json")
+    return load_database(f"data/schema/db{i}.json", "data/stats.json")
 
 
 class TestCostFunctions(unittest.TestCase):
