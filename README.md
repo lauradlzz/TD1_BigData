@@ -1,8 +1,8 @@
-# TD1_BigData — Homework 2.7 et 3.3
+# TD1_BigData — Homework 2.7, 3.3 et 4.2
 
 Package Python (sans dépendance) qui prend un **JSON Schema** et des **statistiques** en entrée,
 construit un objet `Database`, calcule les tailles et la distribution par sharding (2.7),
-puis estime le coût des requêtes de filtre et de jointure (3.3).
+puis estime le coût des requêtes de filtre et de jointure (3.3) et d'agrégation (4.2).
 
 ## Fichiers
 
@@ -11,12 +11,13 @@ puis estime le coût des requêtes de filtre et de jointure (3.3).
 | `bigdata_sim/model.py` | Classes `Field` / `Collection` / `Database`, chargement, tailles, sharding |
 | `bigdata_sim/costs.py` | Fonctions de coût du cours : volumes réseau / RAM, temps, CO2, prix |
 | `bigdata_sim/operators.py` | Opérateurs : filtre et nested loop, avec / sans sharding |
+| `bigdata_sim/aggregates.py` | Opérateurs d'agrégation (GROUP BY), avec / sans sharding, et `limit` |
 | `schema/db1.json` … `db5.json` | JSON Schemas des 5 dénormalisations |
 | `stats.json` | Statistiques de la section 2.2 |
 | `cost_params.json` | Constantes du modèle de coût (slides du cours) |
 | `main.py` | Affiche les réponses 2.5 et 2.6 pour DB1 à DB5 |
-| `queries.py` | Affiche le tableau des coûts de Q1 à Q5 pour DB1 à DB5 (3.1 et 3.2) |
-| `test_bigdata_sim.py`, `test_operators.py` | Tests avec valeurs calculées à la main |
+| `queries.py` | Affiche le tableau des coûts de Q1 à Q7 pour DB1 à DB5 (3.1, 3.2 et 4.1) |
+| `test_bigdata_sim.py`, `test_operators.py`, `test_aggregates.py` | Tests avec valeurs calculées à la main |
 | `demo.ipynb` | Démonstration pas à pas (calculs à la main vérifiés par `assert`, graphiques, tests) |
 
 ```
@@ -160,3 +161,51 @@ Coûts (slides 106 à 109) :
 - On ne peut pas sharder sur une clé contenue dans un tableau.
 - DB3 et DB4 n'ont pas de collection Product : Q2, Q4 et Q5 renvoient des doublons
   (le produit est recopié dans chaque stock / commande), dédoublonnés côté application.
+
+---
+
+# Homework 4.2 — Agrégats
+
+## Utilisation
+
+```python
+from bigdata_sim import (aggregate_with_sharding, aggregate_without_sharding, limit,
+                         nested_loop_with_sharding)
+
+# Q6 : SUM(quantity) GROUP BY IDP, OrderLine shardée sur IDP (pas de shuffle)
+agg = aggregate_with_sharding(db, "OrderLine", ["IDP"], ["quantity"], ["IDP"], params)
+# 100 premiers (tri côté application), puis nom et prix dans Product
+r = nested_loop_with_sharding(db, limit(agg, 100), "Product", "IDP", ["name", "price"], params)
+
+# Q7 : filtre IDC = 125, OrderLine shardée sur IDC (1 serveur, avec shuffle)
+agg = aggregate_without_sharding(db, "OrderLine", ["IDP"], ["quantity"], ["IDP"], params,
+                                 filter_keys=["IDC"], nb_groups=20, filter_on_sharding_key=True)
+```
+
+Paramètres : collection, clés du GROUP BY (`group_keys`), clés agrégées (`agg_keys`, ex. `quantity`
+pour `SUM(quantity)`), clés renvoyées par groupe (`output_keys`), filtre optionnel (`filter_keys`,
+`selectivity`) et nombre de groupes optionnel (`nb_groups`, sinon nb de valeurs distinctes).
+En plus des clés des autres opérateurs, le résultat contient `shuffle`, `reduce_local`, `reduce_global`, `nb_lines`.
+
+## Formules (slides 98 à 100)
+
+1. **Map** : filtre de chaque serveur (calcul de `filter_op`) → lignes et documents lus
+2. **Shuffle** : `shuffle = min(nb_groupes, lignes / S) × S` paires (une par clé de groupe et par serveur) ;
+   **0 si la collection est shardée sur la clé de groupe** (« avec sharding », slide 99)
+3. **Reduce** : `reduce = nb docs × taille × 2` (lecture + écriture)
+   - local : documents lus par le serveur × `size_doc`
+   - global : paires reçues par le shuffle × `size_msg`
+
+- `vol_network = S × size_query + shuffle × size_msg + nb_groupes × size_msg`
+- `vol_RAM(serveur) = index (si filtre) + reduce local + reduce global`
+- `size_query` = clés du WHERE + du GROUP BY ; `size_msg` = clés renvoyées + 20 B par valeur agrégée
+- temps, CO2 et prix : mêmes fonctions que pour le TD 3 (`costs.py`)
+
+## Hypothèses
+
+- Q6 : le texte du sujet dit « les 100 produits les plus commandés » mais le SQL dit `LIMIT 1` : on garde 100.
+- Q7 : le sujet dit qu'un client commande 20 produits différents → `nb_groups=20` (400 commandes).
+- `ORDER BY ... LIMIT k` est fait par l'application sur les groupes reçus (`limit`), puis la jointure
+  ne porte que sur les k premiers.
+- DB5 Q7 : avec une répartition uniforme, les 400 commandes du client tombent dans 400 produits différents
+  (borne haute : en réalité 20 produits, donc 20 documents lus).

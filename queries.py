@@ -1,7 +1,8 @@
-"""Répond aux sections 3.1 et 3.2 : coûts des requêtes Q1 à Q5 sur DB1 à DB5."""
+"""Répond aux sections 3.1, 3.2 et 4.1 : coûts des requêtes Q1 à Q7 sur DB1 à DB5."""
 from bigdata_sim import (load_database, load_cost_params,
                          filter_with_sharding, filter_without_sharding,
-                         nested_loop_with_sharding, nested_loop_without_sharding)
+                         nested_loop_with_sharding, nested_loop_without_sharding,
+                         aggregate_with_sharding, aggregate_without_sharding, limit)
 
 params = load_cost_params("cost_params.json")
 db = {i: load_database(f"schema/db{i}.json", "stats.json") for i in range(1, 6)}
@@ -117,3 +118,59 @@ if __name__ == "__main__":
     outer = filter_with_sharding(db[4], "OrderLine", ["brand"], ["IDP", "name", "price"], params, APPLE)
     show("Q5", "DB4", "OL #Product.brand, St #IDP", "Nested loop avec sharding (doublons)",
          nested_loop_with_sharding(db[4], outer, "Stock", "IDP", ["IDW", "quantity"], params))
+
+    # ---------- Q6 : les 100 produits les plus commandés (agrégat + jointure) ----------
+    # Le texte du sujet dit "les 100 produits les plus commandés" mais le SQL dit LIMIT 1 : on garde 100.
+    header("Q6 : SELECT P.name, P.price, SUM(O.quantity) ... GROUP BY O.IDP ORDER BY NB DESC LIMIT 100")
+    for i in (1, 2):
+        agg = aggregate_with_sharding(db[i], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params)
+        show("Q6", f"DB{i}", "OL #IDP, Prod #IDP", "Agrégat sans shuffle + NL",
+             nested_loop_with_sharding(db[i], limit(agg, 100), "Product", "IDP", ["name", "price"], params))
+        agg = aggregate_without_sharding(db[i], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params)
+        show("Q6", f"DB{i}", "OL #IDC, Prod #IDP", "Agrégat avec shuffle + NL",
+             nested_loop_with_sharding(db[i], limit(agg, 100), "Product", "IDP", ["name", "price"], params))
+    # DB3 : pas de collection Product, le nom est dans Stock.Product (200 doublons par produit)
+    agg = aggregate_with_sharding(db[3], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params)
+    show("Q6", "DB3", "OL #IDP, St #Product.IDP", "Agrégat sans shuffle + NL (doublons)",
+         nested_loop_with_sharding(db[3], limit(agg, 100), "Stock", "IDP", ["name", "price"], params))
+    # DB4 : le produit est dans chaque commande, pas besoin de jointure
+    show("Q6", "DB4", "OL #Product.IDP", "Agrégat sans shuffle",
+         limit(aggregate_with_sharding(db[4], "OrderLine", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                       params), 100))
+    show("Q6", "DB4", "OL #IDC", "Agrégat avec shuffle",
+         limit(aggregate_without_sharding(db[4], "OrderLine", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                          params), 100))
+    # DB5 : les commandes sont dans le produit, chaque groupe = un document Product
+    show("Q6", "DB5", "Prod #IDP", "Agrégat sans shuffle",
+         limit(aggregate_with_sharding(db[5], "Product", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                       params), 100))
+
+    # ---------- Q7 : produit le plus commandé par le client 125 ----------
+    # Sujet : un client commande 20 produits différents -> 20 groupes (au lieu de 400 lignes / 400 groupes)
+    header("Q7 : SELECT P.name, P.price, SUM(O.quantity) ... WHERE O.IDC = 125 GROUP BY O.IDP LIMIT 1")
+    for i in (1, 2):
+        agg = aggregate_without_sharding(db[i], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params,
+                                         filter_keys=["IDC"], nb_groups=20, filter_on_sharding_key=True)
+        show("Q7", f"DB{i}", "OL #IDC, Prod #IDP", "Filtre (1 serveur) + agrégat + NL",
+             nested_loop_with_sharding(db[i], limit(agg, 1), "Product", "IDP", ["name", "price"], params))
+        agg = aggregate_with_sharding(db[i], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params,
+                                      filter_keys=["IDC"], nb_groups=20)
+        show("Q7", f"DB{i}", "OL #IDP, Prod #IDP", "Agrégat sans shuffle + NL",
+             nested_loop_with_sharding(db[i], limit(agg, 1), "Product", "IDP", ["name", "price"], params))
+    # DB3 : pas de collection Product, le nom est dans Stock.Product
+    agg = aggregate_without_sharding(db[3], "OrderLine", ["IDP"], ["quantity"], ["IDP"], params,
+                                     filter_keys=["IDC"], nb_groups=20, filter_on_sharding_key=True)
+    show("Q7", "DB3", "OL #IDC, St #Product.IDP", "Filtre (1 serveur) + agrégat + NL",
+         nested_loop_with_sharding(db[3], limit(agg, 1), "Stock", "IDP", ["name", "price"], params))
+    # DB4 : le produit est dans chaque commande, pas besoin de jointure
+    show("Q7", "DB4", "OL #IDC", "Filtre (1 serveur) + agrégat",
+         limit(aggregate_without_sharding(db[4], "OrderLine", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                          params, filter_keys=["IDC"], nb_groups=20,
+                                          filter_on_sharding_key=True), 1))
+    show("Q7", "DB4", "OL #Product.IDP", "Agrégat sans shuffle",
+         limit(aggregate_with_sharding(db[4], "OrderLine", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                       params, filter_keys=["IDC"], nb_groups=20), 1))
+    # DB5 : IDC est dans le tableau Product.OrderLine[] : on ne peut pas sharder dessus
+    show("Q7", "DB5", "Prod #IDP", "Agrégat sans shuffle (tableau)",
+         limit(aggregate_with_sharding(db[5], "Product", ["IDP"], ["quantity"], ["IDP", "name", "price"],
+                                       params, filter_keys=["IDC"], nb_groups=20), 1))
