@@ -23,7 +23,7 @@ et le sharding (partie 2), le coût des requêtes de filtre et de jointure (part
 ├── partie4_agregats/            4.1 : Q6, Q7 (queries.py) + tests + explication.pdf
 ├── partie5_challenge/           chapitre 5 : challenge.py, global_costs.py, usecase/, exemple_challenge/
 │                                + tests + explication.pdf
-├── docs/                        sujet.pdf, generateur_pdf/ (génère les explication.pdf)
+├── docs/                        sujet.pdf
 └── demo.ipynb                   démonstration pas à pas de toutes les parties
 ```
 
@@ -47,16 +47,7 @@ python -m unittest                                # tous les tests (51)
 
 Chaque dossier de partie contient un `explication.pdf` : le but de la partie, la démarche, les fichiers, le
 code expliqué fonction par fonction, les résultats avec le calcul détaillé de chaque ligne (et l'origine de
-chaque valeur), les hypothèses, les tests et les questions probables à l'oral. Pour les régénérer après une
-modification du code (il faut `pip install reportlab`) :
-
-```
-python docs/generateur_pdf/make_pdf.py          # les 4 PDF
-python docs/generateur_pdf/make_pdf.py 3        # seulement la partie 3
-```
-
-Les chiffres et les extraits de code sont lus dans le package : chaque calcul détaillé est recalculé et
-comparé au résultat des opérateurs, donc les PDF suivent toujours le code.
+chaque valeur), les hypothèses, les tests et les questions probables à l'oral.
 
 ---
 
