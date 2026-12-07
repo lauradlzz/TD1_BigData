@@ -1,0 +1,61 @@
+{
+  "description": "Cas d'usage du sujet : Q1 à Q7 sur DB1 à DB5. Les fréquences (exécutions par mois) sont des HYPOTHÈSES, le sujet n'en donne pas.",
+  "stats": "stats.json",
+  "cost_params": "cost_params.json",
+  "server": "L8as",
+  "schemas": ["schema/db1.json", "schema/db2.json", "schema/db3.json", "schema/db4.json", "schema/db5.json"],
+  "queries": [
+    {
+      "name": "Q1",
+      "freq": 1000000,
+      "select": ["Stock.quantity", "Stock.location"],
+      "where": ["Stock.IDP", "Stock.IDW"]
+    },
+    {
+      "name": "Q2",
+      "freq": 10000,
+      "select": ["Product.name", "Product.price"],
+      "where": ["Product.brand"],
+      "selectivity": {"brand": 0.0005}
+    },
+    {
+      "name": "Q3",
+      "freq": 100,
+      "select": ["OrderLine.IDP", "OrderLine.quantity"],
+      "where": ["OrderLine.date"]
+    },
+    {
+      "name": "Q4",
+      "freq": 1000,
+      "select": ["Product.name", "Stock.quantity"],
+      "where": ["Stock.IDW"],
+      "join": ["Stock.IDP", "Product.IDP"]
+    },
+    {
+      "name": "Q5",
+      "freq": 1000,
+      "select": ["Product.name", "Product.price", "Stock.IDW", "Stock.quantity"],
+      "where": ["Product.brand"],
+      "join": ["Product.IDP", "Stock.IDP"],
+      "selectivity": {"brand": 0.0005}
+    },
+    {
+      "name": "Q6",
+      "freq": 30,
+      "select": ["Product.name", "Product.price"],
+      "group_by": ["OrderLine.IDP"],
+      "aggregate": ["OrderLine.quantity"],
+      "limit": 100
+    },
+    {
+      "name": "Q7",
+      "freq": 100000,
+      "select": ["Product.name", "Product.price"],
+      "where": ["OrderLine.IDC"],
+      "group_by": ["OrderLine.IDP"],
+      "aggregate": ["OrderLine.quantity"],
+      "nb_groups": 20,
+      "limit": 1
+    }
+  ]
+}

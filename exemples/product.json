@@ -1,0 +1,49 @@
+[
+  {
+    "IDP": 1001,
+    "name": "iPhone 15",
+    "price": {
+      "amount": 969.0,
+      "currency": "EUR",
+      "vat": 20
+    },
+    "brand": "Apple",
+    "description": "Smartphone 6,1 pouces, puce A16 Bionic, double appareil photo 48 Mpx, 128 Go de stockage.",
+    "image_url": "https://example.com/images/iphone-15.jpg",
+    "Categories": [
+      {"title": "Téléphonie"},
+      {"title": "Smartphones"}
+    ],
+    "Supplier": {
+      "IDS": 12,
+      "name": "TechDistrib SA",
+      "SIRET": "12345678900012",
+      "headOffice": "Lyon, France",
+      "Revenue": 380000000
+    }
+  },
+  {
+    "IDP": 2042,
+    "name": "Cafetière filtre 1,2 L",
+    "price": {
+      "amount": 39.99,
+      "currency": "EUR",
+      "vat": 20
+    },
+    "brand": "Moulinex",
+    "description": "Cafetière programmable, 15 tasses, verseuse en verre, maintien au chaud 30 minutes.",
+    "image_url": "https://example.com/images/cafetiere.jpg",
+    "Categories": [
+      {"title": "Électroménager"},
+      {"title": "Petit déjeuner"},
+      {"title": "Cuisine"}
+    ],
+    "Supplier": {
+      "IDS": 57,
+      "name": "Maison Pro SARL",
+      "SIRET": "98765432100045",
+      "headOffice": "Nantes, France",
+      "Revenue": 7900000
+    }
+  }
+]

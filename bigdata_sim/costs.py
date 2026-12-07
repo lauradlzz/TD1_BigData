@@ -30,6 +30,27 @@ def vol_ram(index_size, nb_docs_read, size_doc):
     return index_size + nb_docs_read * size_doc
 
 
+# ---------- Volumes des agrégats (TD 4.2) ----------
+
+def shuffle_volume(keys_per_server, S, shuffle_needed):
+    """Slide 98 : nombre de paires (clé, valeur) échangées = nb clés par serveur x nb serveurs.
+    Slide 99 : 0 si la collection est shardée sur la clé de groupe."""
+    if not shuffle_needed:
+        return 0
+    return keys_per_server * S
+
+
+def reduce_volume(nb_docs, size_doc):
+    """Slide 100 : reduce = nb docs x taille x 2 (on lit puis on écrit chaque document)."""
+    return nb_docs * size_doc * 2
+
+
+def vol_network_aggregate(S, size_query, shuffle, nb_res, size_msg):
+    """Slide 100 : la requête part vers S serveurs, les paires du shuffle circulent entre
+    serveurs, puis les résultats reviennent à l'application."""
+    return S * size_query + shuffle * size_msg + nb_res * size_msg
+
+
 # ---------- Coûts ----------
 
 def time_cost(vol_net, vol_ram_max, params):

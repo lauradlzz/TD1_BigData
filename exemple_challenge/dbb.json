@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DBB",
+  "description": "Film{[View]}, Viewer (les visionnages sont dans un tableau du film, sans IDF)",
+  "type": "object",
+  "properties": {
+    "Film": {
+      "type": "object",
+      "properties": {
+        "IDF": {"type": "integer"},
+        "title": {"type": "string"},
+        "genre": {"type": "string"},
+        "year": {"type": "integer"},
+        "synopsis": {"type": "string", "format": "longstring"},
+        "View": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "IDV": {"type": "integer"},
+              "date": {"type": "string", "format": "date"},
+              "duration": {"type": "integer"}
+            },
+            "required": ["IDV", "date", "duration"]
+          }
+        }
+      },
+      "required": ["IDF", "title", "genre", "year", "synopsis", "View"]
+    },
+    "Viewer": {
+      "type": "object",
+      "properties": {
+        "IDV": {"type": "integer"},
+        "name": {"type": "string"},
+        "country": {"type": "string"},
+        "birthDate": {"type": "string", "format": "date"}
+      },
+      "required": ["IDV", "name", "country", "birthDate"]
+    }
+  },
+  "required": ["Film", "Viewer"]
+}

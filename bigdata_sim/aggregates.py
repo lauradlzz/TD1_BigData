@@ -7,7 +7,8 @@ Un agrégat se fait en 3 phases :
   3. Reduce  : chaque groupe est agrégé, puis les résultats reviennent à l'application.
 """
 from .model import KEY_SIZE, TYPE_SIZES
-from .costs import time_cost, carbon_cost, price_cost
+from .costs import (time_cost, carbon_cost, price_cost, shuffle_volume, reduce_volume,
+                    vol_network_aggregate)
 from .operators import filter_op, keys_size
 
 
@@ -43,19 +44,18 @@ def aggregate_op(db, coll_name, group_keys, agg_keys, output_keys, S, shuffle_ne
     # 2. Shuffle (slide 98) : chaque serveur envoie une paire par clé de groupe qu'il possède.
     #    Moyenne = nb clés par serveur x nb serveurs ; 0 si sharding sur la clé de groupe (slide 99).
     keys_per_server = min(nb_groups, nb_lines / S)
-    shuffle = keys_per_server * S if shuffle_needed else 0
+    shuffle = shuffle_volume(keys_per_server, S, shuffle_needed)
 
     # 3. Reduce (slide 100) : reduce = nb docs x taille x 2 (lecture + écriture)
     #    - local  : les documents lus par le serveur
     #    - global : les paires reçues par le shuffle
     index = params["index_size"] if filter_keys else 0   # sans filtre, on lit tout : pas d'index
-    reduce_local = (nb_docs_read / S) * size_doc * 2
-    reduce_global = (shuffle / S) * size_msg * 2
+    reduce_local = reduce_volume(nb_docs_read / S, size_doc)
+    reduce_global = reduce_volume(shuffle / S, size_msg)
     ram_max = index + reduce_local + reduce_global       # un serveur
     ram_total = S * ram_max                              # tous les serveurs
 
-    # Slide 100 : vol_network = S x size_query + shuffle x size_msg + |res| x size_msg
-    net = S * size_query + shuffle * size_msg + nb_groups * size_msg
+    net = vol_network_aggregate(S, size_query, shuffle, nb_groups, size_msg)
     return {
         "S": S,
         "nb_res": nb_groups,

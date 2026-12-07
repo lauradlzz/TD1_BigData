@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DBC",
+  "description": "View{Film}, Viewer (le film est recopié dans chaque visionnage, sans IDF)",
+  "type": "object",
+  "properties": {
+    "View": {
+      "type": "object",
+      "properties": {
+        "IDV": {"type": "integer"},
+        "date": {"type": "string", "format": "date"},
+        "duration": {"type": "integer"},
+        "Film": {
+          "type": "object",
+          "properties": {
+            "IDF": {"type": "integer"},
+            "title": {"type": "string"},
+            "genre": {"type": "string"},
+            "year": {"type": "integer"},
+            "synopsis": {"type": "string", "format": "longstring"}
+          },
+          "required": ["IDF", "title", "genre", "year", "synopsis"]
+        }
+      },
+      "required": ["IDV", "date", "duration", "Film"]
+    },
+    "Viewer": {
+      "type": "object",
+      "properties": {
+        "IDV": {"type": "integer"},
+        "name": {"type": "string"},
+        "country": {"type": "string"},
+        "birthDate": {"type": "string", "format": "date"}
+      },
+      "required": ["IDV", "name", "country", "birthDate"]
+    }
+  },
+  "required": ["View", "Viewer"]
+}

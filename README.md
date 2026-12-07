@@ -1,4 +1,4 @@
-# TD1_BigData — Homework 2.7, 3.3 et 4.2
+# TD1_BigData — Homework 2.7, 3.3, 4.2 et challenge (chapitre 5)
 
 Package Python (sans dépendance) qui prend un **JSON Schema** et des **statistiques** en entrée,
 construit un objet `Database`, calcule les tailles et la distribution par sharding (2.7),
@@ -14,10 +14,16 @@ puis estime le coût des requêtes de filtre et de jointure (3.3) et d'agrégati
 | `bigdata_sim/aggregates.py` | Opérateurs d'agrégation (GROUP BY), avec / sans sharding, et `limit` |
 | `schema/db1.json` … `db5.json` | JSON Schemas des 5 dénormalisations |
 | `stats.json` | Statistiques de la section 2.2 |
+| `exemples/product.json` | Exemples de documents Product (2.3.1) : prix avec devise et TVA, catégories, fournisseur |
 | `cost_params.json` | Constantes du modèle de coût (slides du cours) |
 | `main.py` | Affiche les réponses 2.5 et 2.6 pour DB1 à DB5 |
-| `queries.py` | Affiche le tableau des coûts de Q1 à Q7 pour DB1 à DB5 (3.1, 3.2 et 4.1) |
-| `test_bigdata_sim.py`, `test_operators.py`, `test_aggregates.py` | Tests avec valeurs calculées à la main |
+| `queries.py` | Tableau du sujet pour Q1 à Q7 sur DB1 à DB5 (3.1, 3.2 et 4.1) : sharding, index, algo, temps, CO2, prix |
+| `global_costs.py` | Exemple de coût global d'une base (fréquences, cluster, prix mensuel) |
+| `bigdata_sim/planner.py` | Chapitre 5 : traduit une requête (JSON) en suite d'opérateurs |
+| `bigdata_sim/strategy.py` | Chapitre 5 : essaie toutes les clés de sharding et classe par CO2 |
+| `challenge.py`, `usecase/sujet.json` | Le challenge sur le sujet (Q1 à Q7, DB1 à DB5) |
+| `exemple_challenge/` | Schéma inventé (films) pour vérifier que tout marche sur un schéma inconnu |
+| `test_*.py` | Tests avec valeurs calculées à la main (`python -m unittest`) |
 | `demo.ipynb` | Démonstration pas à pas (calculs à la main vérifiés par `assert`, graphiques, tests) |
 
 ```
@@ -196,6 +202,9 @@ En plus des clés des autres opérateurs, le résultat contient `shuffle`, `redu
    - local : documents lus par le serveur × `size_doc`
    - global : paires reçues par le shuffle × `size_msg`
 
+Ces formules sont des fonctions séparées de `costs.py` (recommandation de la 4.2) : `shuffle_volume`,
+`reduce_volume` et `vol_network_aggregate`, appelées par `aggregate_op`.
+
 - `vol_network = S × size_query + shuffle × size_msg + nb_groupes × size_msg`
 - `vol_RAM(serveur) = index (si filtre) + reduce local + reduce global`
 - `size_query` = clés du WHERE + du GROUP BY ; `size_msg` = clés renvoyées + 20 B par valeur agrégée
@@ -209,3 +218,108 @@ En plus des clés des autres opérateurs, le résultat contient `shuffle`, `redu
   ne porte que sur les k premiers.
 - DB5 Q7 : avec une répartition uniforme, les 400 commandes du client tombent dans 400 produits différents
   (borne haute : en réalité 20 produits, donc 20 documents lus).
+
+---
+
+# Modèle de coût global (slides 29, 106 à 110)
+
+`bigdata_sim/global_cost.py` donne le coût d'une **base entière** pour un cas d'usage (une liste de
+requêtes avec leur fréquence = nombre d'exécutions par mois). Exemple : `python global_costs.py`.
+
+```python
+from bigdata_sim.global_cost import global_cost
+use_case = [{"name": "Q1", "freq": 1_000_000, "result": r1}, ...]   # r1 = résultat d'un opérateur
+g = global_cost(db, use_case, params, "L8as")
+g["nb_servers"], g["time"], g["price"], g["co2_queries"], g["co2_storage"], g["co2_servers"]
+```
+
+| Fonction | Formule |
+|---|---|
+| `cluster_size` | `#serveurs = max(ceil(vol × 3 / SSD), ceil(vol / RAM)) × 2` (slide 29) |
+| `time_db` | `Σ temps(q) × freq(q)` (slide 106) |
+| `queries_co2` | `Σ CO2(q) × freq(q)` (slides 109, 110) |
+| `queries_price` | `Σ frais réseau(q) × freq(q)` (slide 107) |
+| `infrastructure_co2` | stockage `vol × 3 × 0,0031 kg/GB` + serveurs `#serveurs × 1 283 kg` (slide 108) |
+| `global_cost` | prix = `prix(serveur) × #serveurs + frais des requêtes` (slide 110) |
+
+Nouveaux paramètres dans `cost_params.json` : `co2_storage`, `co2_server`, `replication` et
+`server_types` (machines Azure B1ms, B1s, L8as de la slide 107 : RAM, SSD, prix par mois).
+
+Hypothèses :
+- les fréquences de `global_costs.py` sont **inventées** (le sujet n'en donne pas) ;
+- le CO2 fixe (stockage, durée de vie des serveurs) est donné à part : il ne se mesure pas par mois ;
+- le dimensionnement donne 46 serveurs L8as pour DB1, alors que les coûts des requêtes utilisent les
+  1 000 serveurs de l'énoncé (`stats.json`) : les deux sont gardés tels que le sujet et le cours les donnent.
+
+---
+
+# Chapitre 5 — Le challenge
+
+```
+python challenge.py usecase/sujet.json                 # le sujet : Q1 à Q7 sur DB1 à DB5
+python challenge.py exemple_challenge/usecase.json     # schéma inventé (films)
+```
+
+Le jour du challenge, il suffit d'écrire les fichiers d'entrée (schémas, stats, cas d'usage) :
+**aucun code à modifier**.
+
+## Fichier de cas d'usage
+
+```json
+{
+  "stats": "stats.json", "cost_params": "cost_params.json", "server": "L8as",
+  "schemas": ["schema/db1.json", "schema/db2.json"],
+  "constraints": {"max_time": 10000, "max_price": 20000},
+  "queries": [
+    {"name": "Q4", "freq": 1000, "select": ["Product.name", "Stock.quantity"],
+     "where": ["Stock.IDW"], "join": ["Stock.IDP", "Product.IDP"]},
+    {"name": "Q7", "freq": 100000, "select": ["Product.name", "Product.price"],
+     "where": ["OrderLine.IDC"], "group_by": ["OrderLine.IDP"], "aggregate": ["OrderLine.quantity"],
+     "nb_groups": 20, "limit": 1}
+  ]
+}
+```
+
+Les requêtes sont écrites sur le modèle entité-relation (`Entité.clé`), comme en SQL, sans savoir comment
+la base est dénormalisée. Optionnels : `join`, `group_by` + `aggregate`, `selectivity` (`{clé: valeur}`),
+`nb_groups`, `limit`, et `constraints` (temps en s/mois, prix en €/mois).
+
+## Traduction d'une requête en opérateurs (`planner.py`)
+
+1. On cherche dans quelle collection se trouve chaque entité (`entity_collection`) : la collection qui
+   porte son nom, sinon celle qui l'imbrique (ex. Product en DB3 → Stock, Stock en DB2 → Product).
+2. Si tout est dans une seule collection → **filtre** (la jointure est déjà faite par la dénormalisation).
+3. Si deux collections → filtre sur celle du WHERE, puis **nested loop** sur l'autre.
+4. Si `group_by` → **agrégat**, puis `limit`, puis nested loop si le SELECT a des clés dans une autre collection.
+5. « Avec » ou « sans » sharding selon les clés choisies : filtre avec sharding si la clé de sharding est
+   dans le WHERE ; nested loop avec sharding si la collection est shardée sur la clé de jointure ;
+   agrégat sans shuffle si la collection est shardée sur la clé de groupe.
+
+## Recherche de la meilleure stratégie (`strategy.py`)
+
+- `sharding_candidates` : pour chaque collection, les clés utilisées dans un WHERE, une jointure ou un
+  GROUP BY, sauf celles dans un tableau (on ne peut pas sharder dessus).
+- `all_shardings` : toutes les combinaisons (une clé par collection).
+- `search` : coût global de chaque base × chaque combinaison, tri par **CO2 des requêtes par mois**
+  (slide 15 : « lowest carbon footprint »), avec contraintes de temps et de prix optionnelles (slide 110).
+
+## Résultat sur le sujet (fréquences inventées)
+
+| Rang | Base | Sharding | CO2 (kg/mois) |
+|---|---|---|---|
+| 1 | DB3 | Stock #IDP, OrderLine #IDC | 2 794 |
+| 2 | DB2 | Product #IDP, OrderLine #IDC | 2 864 |
+| 5 | DB1 | Stock #IDP, Product #IDP, OrderLine #IDC | 5 590 |
+| … | DB5 | Stock #IDP, Product #IDP | 79 942 |
+| … | DB4 | Stock #IDP, OrderLine #IDP | 249 870 |
+
+DB3 et DB2 gagnent car Q4 et Q5 deviennent de simples filtres (jointures déjà faites). Il reste Q6
+(~2 400 kg/mois) : l'agrégat lit toutes les commandes. **Le classement dépend des fréquences**, qui sont
+des hypothèses : avec les vraies fréquences du challenge, le résultat peut changer.
+
+## Limites
+
+- Au plus 2 collections par requête (une jointure) ; une seule clé de jointure.
+- Le WHERE doit être dans une seule collection (celle qui est filtrée en premier).
+- Les clés sont cherchées par leur nom : si deux entités imbriquées ont une clé de même nom,
+  c'est celle du niveau le plus haut qui est prise (ex. `name` de Product avant `name` de Supplier).

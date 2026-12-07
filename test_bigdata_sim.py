@@ -1,11 +1,38 @@
 """Tests avec des valeurs calculées à la main. Lancer : python -m unittest"""
+import json
 import unittest
 
 from bigdata_sim import load_database
 
+# Type Python attendu pour chaque type du schéma
+PY_TYPES = {"integer": int, "number": (int, float), "string": str, "date": str, "longstring": str}
+
 
 def db(i):
     return load_database(f"schema/db{i}.json", "stats.json")
+
+
+def check_document(doc, fields):
+    """Vérifie qu'un document a exactement les clés du schéma (toutes obligatoires) et les bons types."""
+    assert set(doc) == {f.name for f in fields}, (set(doc), [f.name for f in fields])
+    for f in fields:
+        value = doc[f.name]
+        if f.kind == "object":
+            check_document(value, f.children)
+        elif f.kind == "array":
+            for element in value:
+                check_document(element, f.item.children)
+        else:
+            assert isinstance(value, PY_TYPES[f.kind]), (f.name, value)
+
+
+class TestExample(unittest.TestCase):
+    def test_product_example_matches_schema(self):
+        # 2.3.1 : exemples de documents Product (prix avec devise et TVA, catégories, fournisseur)
+        with open("exemples/product.json", encoding="utf-8") as f:
+            products = json.load(f)
+        for p in products:
+            check_document(p, db(1).collections["Product"].fields)
 
 
 class TestSizes(unittest.TestCase):

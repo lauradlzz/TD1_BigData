@@ -1,0 +1,15 @@
+{
+  "servers": 100,
+  "nb_docs": {
+    "Film": 50000,
+    "Viewer": 1000000,
+    "View": 200000000
+  },
+  "distinct_values": {
+    "IDF": 50000,
+    "IDV": 1000000,
+    "genre": 20,
+    "date": 365
+  },
+  "array_lengths": {}
+}

@@ -3,12 +3,25 @@ import unittest
 
 from bigdata_sim import (load_database, load_cost_params, aggregate_with_sharding,
                          aggregate_without_sharding, limit, nested_loop_with_sharding)
+from bigdata_sim.costs import shuffle_volume, reduce_volume, vol_network_aggregate
 
 params = load_cost_params("cost_params.json")
 
 
 def db(i):
     return load_database(f"schema/db{i}.json", "stats.json")
+
+
+class TestCostFunctions(unittest.TestCase):
+    def test_shuffle_volume(self):
+        self.assertEqual(shuffle_volume(100_000, 1000, True), 100_000_000)   # Q6 sans sharding
+        self.assertEqual(shuffle_volume(100_000, 1000, False), 0)            # sharding sur la clé de groupe
+
+    def test_reduce_volume(self):
+        self.assertEqual(reduce_volume(400, 356), 400 * 356 * 2)             # lecture + écriture
+
+    def test_vol_network_aggregate(self):
+        self.assertEqual(vol_network_aggregate(1, 40, 20, 20, 40), 40 + 20 * 40 + 20 * 40)
 
 
 class TestAggregate(unittest.TestCase):

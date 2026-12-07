@@ -4,5 +4,13 @@
   "index_size": 1000000,
   "co2_network": 0.011,
   "co2_ram": 0.028,
-  "external_fees": 0.011
+  "external_fees": 0.011,
+  "co2_storage": 0.0031,
+  "co2_server": 1283,
+  "replication": 3,
+  "server_types": {
+    "B1ms": {"ram_gb": 1, "ssd_gb": 4, "price_month": 30.13},
+    "B1s": {"ram_gb": 2, "ssd_gb": 4, "price_month": 25.63},
+    "L8as": {"ram_gb": 64, "ssd_gb": 1900, "price_month": 313.25}
+  }
 }

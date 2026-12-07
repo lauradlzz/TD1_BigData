@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DBA",
+  "description": "Film, Viewer, View (aucune imbrication)",
+  "type": "object",
+  "properties": {
+    "Film": {
+      "type": "object",
+      "properties": {
+        "IDF": {"type": "integer"},
+        "title": {"type": "string"},
+        "genre": {"type": "string"},
+        "year": {"type": "integer"},
+        "synopsis": {"type": "string", "format": "longstring"}
+      },
+      "required": ["IDF", "title", "genre", "year", "synopsis"]
+    },
+    "Viewer": {
+      "type": "object",
+      "properties": {
+        "IDV": {"type": "integer"},
+        "name": {"type": "string"},
+        "country": {"type": "string"},
+        "birthDate": {"type": "string", "format": "date"}
+      },
+      "required": ["IDV", "name", "country", "birthDate"]
+    },
+    "View": {
+      "type": "object",
+      "properties": {
+        "IDV": {"type": "integer"},
+        "IDF": {"type": "integer"},
+        "date": {"type": "string", "format": "date"},
+        "duration": {"type": "integer"}
+      },
+      "required": ["IDV", "IDF", "date", "duration"]
+    }
+  },
+  "required": ["Film", "Viewer", "View"]
+}
