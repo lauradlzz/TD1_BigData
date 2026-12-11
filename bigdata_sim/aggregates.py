@@ -26,8 +26,8 @@ def aggregate_op(db, coll_name, group_keys, agg_keys, output_keys, S, shuffle_ne
 
     # 1. Map : on réutilise le filtre pour savoir combien de lignes et de documents sont lus
     f = filter_op(db, coll_name, filter_keys, group_keys + agg_keys, S, params, selectivity)
-    nb_lines = f["nb_res"]            # lignes qui passent le filtre (ex. 4.10^9 OrderLine pour Q6)
-    nb_docs_read = f["nb_docs_read"]  # documents lus pour les obtenir
+    nb_lines = f["nb_res"]            
+    nb_docs_read = f["nb_docs_read"]  
 
     # Nombre de groupes = résultats de l'agrégat
     if nb_groups is None:
